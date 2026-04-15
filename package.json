@@ -1,0 +1,10 @@
+{
+  "name": "saviugdos-gidas",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Saugus Saviugdos Gidas chat backend",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs"
+  }
+}

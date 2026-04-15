@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Saviugdos Gidas - Interaktyvus Avataras</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            scroll-behavior: smooth;
+        }
+
+        .glass {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .gradient-text {
+            background: linear-gradient(90deg, #38bdf8, #818cf8);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .chat-container::-webkit-scrollbar {
+            width: 4px;
+        }
+        .chat-container::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 10px;
+        }
+
+        @keyframes pulse-soft {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.8; }
+        }
+
+        .speaking-indicator {
+            animation: pulse-soft 2s infinite;
+        }
+    </style>
+</head>
+<body class="overflow-x-hidden">
+
+    <!-- Pilno ekrano intro su rankiniu ir automatiniu paleidimu -->
+    <div id="start-overlay" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/95 transition-opacity duration-700">
+        <div class="glass rounded-2xl px-8 py-8 text-center max-w-xl mx-4">
+            <h1 class="text-4xl font-bold mb-4 gradient-text">Saviugdos Gidas</h1>
+            <p class="text-slate-200 mb-6">Asmeninis DI mentorius, padedantis kasdien augti per 3-5 min.</p>
+            <button id="start-button" class="px-8 py-3 bg-blue-600 hover:bg-blue-500 rounded-full font-semibold transition-all transform hover:scale-105">
+                Pradėti
+            </button>
+        </div>
+    </div>
+
+    <!-- Navigacija -->
+    <nav class="fixed top-0 w-full z-40 glass px-6 py-4 flex justify-between items-center">
+        <div class="text-2xl font-bold gradient-text">Saviugdos Gidas</div>
+        <div class="hidden md:flex space-x-8">
+            <a href="#hero" class="hover:text-blue-400 transition">Saviugdos gidas</a>
+            <a href="#procesas" class="hover:text-blue-400 transition">Kūrimo procesas</a>
+            <a href="#apie" class="hover:text-blue-400 transition">Apie Cursor</a>
+        </div>
+    </nav>
+
+    <!-- Hero Sekcija: Avataras + Q&A -->
+    <section id="hero" class="min-h-screen pt-24 pb-12 px-6 flex flex-col items-center justify-center max-w-7xl mx-auto">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center w-full">
+            
+            <!-- Kairė: Avataro vaizdas -->
+            <div class="relative group">
+                <div class="absolute -inset-1 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-2xl blur opacity-25 group-hover:opacity-50 transition duration-1000"></div>
+                <div class="relative glass rounded-2xl overflow-hidden">
+                    <!-- ČIA ĮKELKITE SAVO VIDEO FAILĄ -->
+                    <video id="avatar-video" class="w-full h-auto object-contain opacity-0 transition-opacity duration-1000 bg-slate-950 block cursor-pointer" playsinline preload="auto" title="Spauskite, kad paleisti arba sustabdyti">
+                        <source src="https://drive.google.com/uc?export=download&id=1O0hSm2rvJcTv11b3UX2mDbTqIWI4Ga3X" type="video/mp4">
+                        Jūsų naršyklė nepalaiko video.
+                    </video>
+                    <!-- Placeholder jei video nepasileidžia -->
+                    <div id="video-placeholder" class="absolute inset-0 flex flex-col items-center justify-center text-slate-400">
+                        <i class="fas fa-user-circle text-8xl mb-4"></i>
+                        <p>Avataras ruošiasi...</p>
+                    </div>
+                    <div id="speaking-badge" class="absolute top-4 left-4 bg-blue-600 text-xs font-bold px-3 py-1 rounded-full hidden">
+                        KALBA...
+                    </div>
+                </div>
+                <p class="mt-4 text-center text-slate-400 italic">"Sveiki, aš esu jūsų saviugdos mentorius. Klauskite manęs bet ko apie asmeninį augimą."</p>
+            </div>
+
+            <!-- Dešinė: Q&A Langas -->
+            <div class="flex flex-col h-[500px] glass rounded-2xl overflow-hidden shadow-2xl">
+                <div class="p-4 bg-slate-800 border-b border-slate-700 flex items-center">
+                    <div class="w-3 h-3 bg-green-500 rounded-full mr-3"></div>
+                    <span class="font-semibold">Saviugdos gidas</span>
+                </div>
+                <div id="chat-status" class="hidden px-4 py-2 text-xs bg-amber-900/40 border-b border-amber-700/50 text-amber-200"></div>
+                
+                <div id="chat-messages" class="flex-1 overflow-y-auto p-6 space-y-4 chat-container">
+                    <div class="flex justify-start">
+                        <div class="bg-slate-700 p-3 rounded-2xl rounded-tl-none max-w-[80%]">
+                            Sveiki! Aš galiu atsakyti į jūsų klausimus apie saviugdą, motyvaciją ir produktyvumą. Kuo galiu padėti?
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-4 bg-slate-800 border-t border-slate-700">
+                    <form id="chat-form" class="flex gap-2">
+                        <input type="text" id="user-input" placeholder="Klausti apie saviugdą..." 
+                            class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 focus:outline-none focus:border-blue-500 transition">
+                        <button type="submit" class="bg-blue-600 hover:bg-blue-500 p-2 px-4 rounded-xl transition">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Avataro Kūrimo Procesas -->
+    <section id="procesas" class="py-20 px-6 bg-slate-900/50">
+        <div class="max-w-7xl mx-auto">
+            <h2 class="text-3xl md:text-4xl font-bold mb-16 text-center">Kaip buvo sukurtas <span class="gradient-text">šis projektas</span></h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                <!-- 1 žingsnis: Foto -->
+                <div class="glass p-6 rounded-2xl border-t-4 border-blue-500">
+                    <div class="text-4xl mb-4">🎨</div>
+                    <h3 class="text-xl font-bold mb-2">1. Išvaizda</h3>
+                    <p class="text-slate-400 text-sm mb-4">Avataro portretas sukurtas naudojant DI vaizdų generatorių, suformulavus užklausą apie empatišką mentorių.</p>
+                    <div class="bg-slate-800 rounded-lg aspect-square flex items-center justify-center overflow-hidden border border-slate-700">
+                        <img src="Avataro nuotrauka 2.png" alt="Avataro portretas" class="w-full h-full object-cover">
+                    </div>
+                </div>
+
+                <!-- 2 žingsnis: Audio -->
+                <div class="glass p-6 rounded-2xl border-t-4 border-indigo-500">
+                    <div class="text-4xl mb-4">🎙️</div>
+                    <h3 class="text-xl font-bold mb-2">2. Balsas</h3>
+                    <p class="text-slate-400 text-sm mb-4">Naudojant ElevenLabs technologiją, tekstas paverstas į itin tikrovišką lietuvišką balsą.</p>
+                    <div class="bg-slate-800 rounded-lg p-4 border border-slate-700">
+                        <audio controls class="w-full">
+                            <source src="ElevenLabs_Avataro balsas 2.mp3" type="audio/mpeg">
+                            Jūsų naršyklė nepalaiko audio.
+                        </audio>
+                    </div>
+                </div>
+
+                <!-- 3 žingsnis: Video -->
+                <div class="glass p-6 rounded-2xl border-t-4 border-purple-500">
+                    <div class="text-4xl mb-4">🎬</div>
+                    <h3 class="text-xl font-bold mb-2">3. Animacija</h3>
+                    <p class="text-slate-400 text-sm mb-4">Nuotrauka ir audio sujungti į kalbantį video įrašą naudojant lūpų sinchronizacijos DI įrankius.</p>
+                    <div class="bg-slate-800 rounded-lg aspect-video overflow-hidden border border-slate-700">
+                        <video controls class="w-full h-full object-contain bg-slate-950">
+                            <source src="https://drive.google.com/uc?export=download&id=1O0hSm2rvJcTv11b3UX2mDbTqIWI4Ga3X" type="video/mp4">
+                            Jūsų naršyklė nepalaiko video.
+                        </video>
+                    </div>
+                </div>
+
+                <!-- 4 žingsnis: Cursor -->
+                <div class="glass p-6 rounded-2xl border-t-4 border-cyan-500">
+                    <div class="text-4xl mb-4">💻</div>
+                    <h3 class="text-xl font-bold mb-2">4. Programavimas</h3>
+                    <p class="text-slate-400 text-sm mb-4">Visa svetainė suprogramuota per Cursor redaktorių, naudojant DI asistentą kodo rašymui ir klaidų taisymui.</p>
+                    <div class="bg-slate-900 rounded-lg p-3 text-[10px] font-mono text-cyan-400 border border-slate-700">
+                        <code>&lt;cursor&gt;<br>  creating landing_page...<br>  optimizing scripts...<br>&lt;/cursor&gt;</code>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footeris -->
+    <footer class="py-12 px-6 text-center border-t border-slate-800">
+        <p class="text-slate-500 mb-4">Sukurta naudojant Cursor & AI technologijas</p>
+        <div class="flex justify-center space-x-6">
+            <a href="#" class="text-2xl hover:text-white transition"><i class="fab fa-github"></i></a>
+            <a href="#" class="text-2xl hover:text-white transition"><i class="fab fa-linkedin"></i></a>
+        </div>
+        <p class="mt-8 text-xs text-slate-600">&copy; 2024 Saviugdos Gidas. Visos teisės saugomos.</p>
+    </footer>
+
+    <script>
+        // Konfigūracija
+        const avatarVideo = document.getElementById('avatar-video');
+        const videoPlaceholder = document.getElementById('video-placeholder');
+        const speakingBadge = document.getElementById('speaking-badge');
+        const chatForm = document.getElementById('chat-form');
+        const userInput = document.getElementById('user-input');
+        const chatMessages = document.getElementById('chat-messages');
+        const chatStatus = document.getElementById('chat-status');
+        const startOverlay = document.getElementById('start-overlay');
+        const startButton = document.getElementById('start-button');
+        let hasStarted = false;
+        let autoStartTimer = null;
+
+        const systemPrompt = "Tu esi Saviugdos Gido DI asistentas. Tavo tema yra tik SAVIUGDA (motyvacija, psichologija, laiko planavimas, asmeninis augimas). Atsakinėk lietuviškai, trumpai ir įkvepiančiai. Jei tavęs klausia apie kitas temas (pvz., kulinariją, politiką, technologijas ne saviugdos kontekste), mandagiai atsisakyk ir pasiūlyk grįžti prie asmeninio tobulėjimo temos.";
+
+        function showStatus(text) {
+            chatStatus.innerText = text;
+            chatStatus.classList.remove('hidden');
+        }
+
+        function hideStatus() {
+            chatStatus.classList.add('hidden');
+            chatStatus.innerText = '';
+        }
+
+        async function checkBackendConnection() {
+            if (window.location.protocol === 'file:') {
+                showStatus('Puslapis atidarytas kaip failas. Paleiskite per http://localhost:3000, kitaip DI neatsakys.');
+                return false;
+            }
+            try {
+                const response = await fetch('/api/health');
+                if (!response.ok) throw new Error();
+                hideStatus();
+                return true;
+            } catch (error) {
+                showStatus('Serveris nepasiekiamas. Paleiskite terminale: npm start ir atidarykite http://localhost:3000');
+                return false;
+            }
+        }
+
+        function startExperience() {
+            if (hasStarted) return;
+            hasStarted = true;
+            if (autoStartTimer) clearTimeout(autoStartTimer);
+            setTimeout(() => {
+                startOverlay.style.opacity = '0';
+            }, 150);
+            setTimeout(() => {
+                startOverlay.style.display = 'none';
+                // Avataras pradeda tik po intro užsidarymo.
+                playAvatar();
+            }, 650);
+        }
+
+        function playAvatar() {
+            avatarVideo.classList.remove('opacity-0');
+            videoPlaceholder.classList.add('hidden');
+            speakingBadge.classList.remove('hidden');
+            avatarVideo.muted = false;
+            avatarVideo.volume = 1;
+            
+            // Paleidžiame video (arba simuliaciją, jei src neteisingas)
+            avatarVideo.play().catch(e => {
+                console.log("Video autoplay blocked or failed, continuing with chat.");
+            });
+            
+            // Simuliuojame kalbėjimą (jei video baigiasi, badge pasislepia)
+            avatarVideo.onended = () => {
+                speakingBadge.classList.add('hidden');
+            };
+        }
+
+        function toggleAvatarPlayback() {
+            if (avatarVideo.paused) {
+                avatarVideo.play().catch(() => {
+                    console.log("Video play failed after click.");
+                });
+                speakingBadge.classList.remove('hidden');
+            } else {
+                avatarVideo.pause();
+                speakingBadge.classList.add('hidden');
+            }
+        }
+
+        // DI Funkcija
+        async function fetchGeminiResponse(prompt) {
+            let delay = 1000;
+            for (let i = 0; i < 5; i++) {
+                try {
+                    const response = await fetch('/api/chat', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            message: prompt,
+                            systemPrompt
+                        })
+                    });
+
+                    const result = await response.json().catch(() => ({}));
+                    if (response.ok) {
+                        return result.text || "Atsiprašau, įvyko klaida apdorojant atsakymą.";
+                    }
+                    if (response.status === 429) {
+                        const seconds = Number(result.retryAfterSeconds || 0);
+                        if (seconds > 0) {
+                            throw new Error(`DI limitas pasiektas, bandykite po ${seconds} sek.`);
+                        }
+                        throw new Error("Viršytas DI užklausų limitas. Pabandykite po kelių minučių.");
+                    }
+                    if (response.status === 401 || response.status === 403) {
+                        throw new Error("Neteisingas arba neaktyvus API raktas.");
+                    }
+                    if (i === 4) {
+                        throw new Error(result.error || "Nepavyko gauti atsakymo iš serverio.");
+                    }
+                } catch (error) {
+                    if (i === 4) throw error;
+                }
+                await new Promise(resolve => setTimeout(resolve, delay));
+                delay *= 2;
+            }
+            return "Nepavyko prisijungti prie DI asistento. Bandykite vėliau.";
+        }
+
+        function addMessage(text, isUser = false) {
+            const div = document.createElement('div');
+            div.className = `flex ${isUser ? 'justify-end' : 'justify-start'}`;
+            
+            const content = document.createElement('div');
+            content.className = `${isUser ? 'bg-blue-600' : 'bg-slate-700'} p-3 rounded-2xl ${isUser ? 'rounded-tr-none' : 'rounded-tl-none'} max-w-[80%] break-words shadow-lg`;
+            content.innerText = text;
+            
+            div.appendChild(content);
+            chatMessages.appendChild(div);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        chatForm.onsubmit = async (e) => {
+            e.preventDefault();
+            const message = userInput.value.trim();
+            if (!message) return;
+
+            const isBackendReady = await checkBackendConnection();
+            if (!isBackendReady) return;
+
+            addMessage(message, true);
+            userInput.value = '';
+
+            // Rodome "rašymo" indikatorių
+            const loadingDiv = document.createElement('div');
+            loadingDiv.className = 'flex justify-start items-center space-x-2 text-slate-500 text-sm italic';
+            loadingDiv.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> <span>Mąstau...</span>';
+            chatMessages.appendChild(loadingDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            try {
+                const response = await fetchGeminiResponse(message);
+                chatMessages.removeChild(loadingDiv);
+                addMessage(response, false);
+                
+                // Kiekvieną kartą DI atsakant, avataras šiek tiek "pajuda"
+                avatarVideo.currentTime = 0;
+                avatarVideo.play();
+                speakingBadge.classList.remove('hidden');
+                setTimeout(() => speakingBadge.classList.add('hidden'), 5000);
+            } catch (err) {
+                chatMessages.removeChild(loadingDiv);
+                addMessage(err?.message || "Sistemos klaida. Bandykite dar kartą.");
+            }
+        };
+
+        // Scroll animacijos simuliacija
+        window.addEventListener('scroll', () => {
+            const cards = document.querySelectorAll('.glass');
+            cards.forEach(card => {
+                const rect = card.getBoundingClientRect();
+                if (rect.top < window.innerHeight - 50) {
+                    card.classList.add('opacity-100');
+                    card.classList.remove('translate-y-10');
+                }
+            });
+        });
+
+        // Rodome intro, leidžiame pradėti mygtuku arba automatiškai po 3 s.
+        window.addEventListener('load', () => {
+            checkBackendConnection();
+            autoStartTimer = setTimeout(startExperience, 3000);
+        });
+        startButton.addEventListener('click', startExperience);
+        avatarVideo.addEventListener('click', toggleAvatarPlayback);
+    </script>
+</body>
+</html>
